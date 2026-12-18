@@ -215,7 +215,7 @@ export function titleScreen(app) {
     </div>
     <div class="title-side">
       <div class="legendary-fan">${sample.map((card, i) =>
-        `<div class="fan-card" style="--r:${(i - 1.5) * 7}deg">${cardHtml(card, { size: 'hand' })}</div>`).join('')}</div>
+        `<div class="fan-card" style="--r:${(i - 1.5) * 2.6}deg">${cardHtml(card, { size: 'hand' })}</div>`).join('')}</div>
       <div class="lines-preview">${LINES.map(line => `
         <div class="line-preview" style="--line:${line.color}">
           <div class="line-name">${esc(line.name)}</div>
@@ -287,6 +287,54 @@ function marginsHtml(state, result) {
     </div>`;
   }).join('')}</div>`;
 }
+function decidedHtml(app, state, result) {
+  const rows = result.totals.map((t, p) => {
+    const rule = PLATFORM_BY_ID[state.platforms[p]];
+    const mine = state.board[p].filter(i => i.owner === 0).length;
+    const theirs = state.board[p].filter(i => i.owner === 1).length;
+    const verdict = t[0] > t[1] ? 'YOURS by ' + (t[0] - t[1])
+      : t[1] > t[0] ? 'THEIRS by ' + (t[1] - t[0]) : 'TIED';
+    return `<div class="decided-row">
+      <span class="decided-name">${p + 1}. ${esc(rule.name)}</span>
+      <span class="decided-rule">${esc(rule.desc)}</span>
+      <span class="decided-count">${mine} v ${theirs} couriers</span>
+      <span class="decided-score">${t[0]} — ${t[1]}</span>
+      <span class="decided-verdict ${t[0] > t[1] ? 'won' : t[1] > t[0] ? 'lost' : ''}">${verdict}</span>
+    </div>`;
+  }).join('');
+  let swing = null;
+  result.totals.forEach((t, p) => {
+    if (t[0] <= t[1] && (!swing || t[1] - t[0] < swing.gap)) {
+      swing = { p, gap: t[1] - t[0], rule: PLATFORM_BY_ID[state.platforms[p]] };
+    }
+  });
+  const swingText = swing
+    ? (swing.gap === 0
+      ? `Platform ${swing.p + 1} (${esc(swing.rule.name)}) finished tied — one transferred courier flips it next time.`
+      : `Closest swing: Platform ${swing.p + 1} (${esc(swing.rule.name)}) was ${swing.gap} power short — one transfer or one bigger courier flips it.`)
+    : 'Every platform finished yours — the margin was built bell by bell.';
+  const profile = app.profile;
+  const charms = state.charms.length
+    ? state.charms.map(id => esc(CHARM_BY_ID[id].name)).join(' · ')
+    : 'No charms carried';
+  return `<section class="decided-panel">
+    <div class="decided-main">
+      <h3>What decided it</h3>
+      ${rows}
+    </div>
+    <div class="decided-side">
+      <h3>The swing</h3>
+      <p>${swingText}</p>
+      ${state.rival && state.rival.boss ? `<p class="decided-boss">${esc(state.rival.boss.text)}</p>` : ''}
+      <div class="decided-progress">
+        <span>Campaign <b>${profile.beaten.length}/12</b> rivals beaten</span>
+        <span>Puzzles <b>${profile.puzzlesSolved.length}/12</b> solved</span>
+        <span>Collection <b>${profile.owned.length}/36</b> couriers</span>
+        <span>Charms carried: <b>${charms}</b></span>
+      </div>
+    </div>
+  </section>`;
+}
 export function resultScreen(app) {
   const state = app.match;
   const result = app.result;
@@ -310,7 +358,7 @@ export function resultScreen(app) {
   return `<div class="screen result-screen ${won ? 'victory' : 'defeat'}">
     <div class="result-head">
       ${state.rival ? rivalPortrait(state.rival, 120) : ''}
-      <div>
+      <div class="result-head-text">
         <h2 class="result-title">${won ? 'VICTORY' : result.winner === 1 ? 'DEFEAT' : 'A TIE AT MIDNIGHT'}</h2>
         <div class="result-sub">${state.rival ? esc(state.rival.name) + ' · ' : ''}Platforms ${result.wins[0]} — ${result.wins[1]} · Power ${result.power[0]} : ${result.power[1]}</div>
         <p class="result-reason">${esc(result.reason)}</p>
@@ -321,6 +369,7 @@ export function resultScreen(app) {
       ? esc(state.rival.name) + ' stamps your ticket and bows. The night post is yours.'
       : esc(state.rival.name) + ' keeps the platforms tonight. ' + esc(state.rival.tell)}</p>` : ''}
     ${draftHtml}
+    ${draft ? '' : decidedHtml(app, state, result)}
     <div class="result-buttons">
       ${app.matchMode === 'campaign' && won && !draft ? '<button class="big-button" data-action="goto-campaign">Campaign map</button>' : ''}
       ${app.matchMode === 'puzzle' ? `<button class="big-button" data-action="retry-puzzle">${won ? 'Play it again' : 'Try again'}</button>

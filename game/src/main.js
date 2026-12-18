@@ -384,6 +384,10 @@ function stageShot(shot) {
     app.message = 'Bell 4 reveal: the Midnight Rose flips — now transfer one courier and steal a platform.';
     app.screen = 'match';
   } else if (shot === 'victory' || shot === 'defeat') {
+    app.profile.beaten = ['mabel', 'otto', 'nils', 'petra', 'wren'];
+    app.profile.puzzlesSolved = ['p1', 'p2', 'p3', 'p4'];
+    app.profile.charms = ['rainticket', 'oil', 'seal'];
+    app.profile.owned = CARDS.slice(0, 24).map(c => c.id);
     const { state } = stagedMatch();
     if (shot === 'defeat') {
       state.rival = RIVAL_BY_ID.ashking;
