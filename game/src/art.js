@@ -85,23 +85,64 @@ function accessorySvg(kind, f, cx, cy, s) {
   ];
   return items[kind % items.length];
 }
-// One courier illustration: 6 body types x 6 hats give all 36 couriers a
-// distinct silhouette, dressed in family colours with a postal accessory.
+// Courier illustration: family silhouette first (Ember flame cloak + hood,
+// Rain droplet canopy + sou'wester, Brass hexagon plate + bowler, Bloom
+// petal collar + wide hat), then body/face/accessory for the individual.
+// Halo, coat gradient and stamp medallion keep it readable at board size.
+function familySilhouette(family, f, cx, shoulder, ground) {
+  if (family === 'ember') {
+    return `<path d="M${cx} 14 C${cx + 30} 44 ${cx + 52} 58 ${cx + 46} 96
+      C${cx + 42} 122 ${cx + 24} ${ground} ${cx} ${ground}
+      C${cx - 24} ${ground} ${cx - 42} 122 ${cx - 46} 96
+      C${cx - 52} 58 ${cx - 30} 44 ${cx} 14 Z" fill="${f.color}" opacity="0.5"/>
+      <path d="M${cx} 34 C${cx + 20} 58 ${cx + 34} 70 ${cx + 30} 100
+      C${cx + 26} 122 ${cx + 14} ${ground} ${cx} ${ground}
+      C${cx - 14} ${ground} ${cx - 26} 122 ${cx - 30} 100
+      C${cx - 34} 70 ${cx - 20} 58 ${cx} 34 Z" fill="#ffb35e" opacity="0.45"/>`;
+  }
+  if (family === 'rain') {
+    return `<path d="M${cx} 10 C${cx + 34} 48 ${cx + 54} 74 ${cx + 54} 104
+      a54 42 0 0 1 -108 0 C${cx - 54} 74 ${cx - 34} 48 ${cx} 10 Z"
+      fill="${f.color}" opacity="0.42"/>
+      <path d="M${cx - 58} ${shoulder + 6} a58 40 0 0 1 116 0
+      q-14 -9 -29 0 q-15 -9 -29 0 q-14 -9 -29 0 q-15 -9 -29 0 Z"
+      fill="${f.deep}" stroke="${f.pale}" stroke-width="2.2" opacity="0.95"/>`;
+  }
+  if (family === 'brass') {
+    return `<polygon points="${cx - 34},${shoulder - 34} ${cx + 34},${shoulder - 34}
+      ${cx + 58},${shoulder + 8} ${cx + 40},${ground} ${cx - 40},${ground}
+      ${cx - 58},${shoulder + 8}" fill="${f.color}" opacity="0.42"/>
+      <polygon points="${cx - 34},${shoulder - 34} ${cx + 34},${shoulder - 34}
+      ${cx + 58},${shoulder + 8} ${cx + 40},${ground} ${cx - 40},${ground}
+      ${cx - 58},${shoulder + 8}" fill="none" stroke="#ffc95e"
+      stroke-width="3" opacity="0.75"/>`;
+  }
+  let petals = '';
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 - Math.PI / 2;
+    const px = cx + Math.cos(a) * 44, py = shoulder + 16 + Math.sin(a) * 40;
+    petals += `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="17" ry="10"
+      fill="${i % 2 ? '#ff8fc0' : f.color}" opacity="0.62"
+      transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${px.toFixed(1)} ${py.toFixed(1)})"/>`;
+  }
+  return petals;
+}
 export function courierArt(card, portraitCrop = false) {
   const f = FAMILIES[card.family];
   const rng = makeRng(1000 + card.art * 137);
   const sky = gradient([f.deep, '#1a1f45', f.color]);
+  const coat = gradient([f.color, f.deep]);
   const body = card.art % 6;
-  const hatKinds = ['cap', 'bowler', 'hood', 'beret', 'souwester', 'wide'];
-  const hat = hatKinds[Math.floor(card.art / 6) % 6];
+  const familyHat = { ember: 'hood', rain: 'souwester', brass: 'bowler', bloom: 'wide' };
+  const hat = card.rarity === 'legendary' ? 'crown' : familyHat[card.family];
   const skin = SKINS[card.art % SKINS.length];
   const hair = HAIRS[Math.floor(card.art / 3) % HAIRS.length];
-  const widths = [46, 62, 52, 38, 70, 44];
-  const heights = [86, 72, 80, 94, 76, 64];
+  const widths = [58, 76, 64, 48, 84, 56];
+  const heights = [88, 78, 84, 92, 80, 72];
   const bw = widths[body], bh = heights[body];
-  const cx = 92, ground = 148, shoulder = ground - bh;
-  const headR = body === 5 ? 19 : 16;
-  const headCy = shoulder - headR + 6;
+  const cx = 100, ground = 146, shoulder = ground - bh;
+  const headR = body === 5 ? 20 : 17.5;
+  const headCy = shoulder - headR + 7;
   const faceKind = card.art % 4;
   let roofs = '';
   for (let i = 0; i < 6; i++) {
@@ -115,24 +156,32 @@ export function courierArt(card, portraitCrop = false) {
       : faceKind === 3
         ? `<circle cx="${cx - 7}" cy="${headCy}" r="6" fill="none" stroke="#2a2a3a" stroke-width="1.8"/><circle cx="${cx + 7}" cy="${headCy}" r="6" fill="none" stroke="#2a2a3a" stroke-width="1.8"/><path d="M${cx - 1} ${headCy} h2" stroke="#2a2a3a" stroke-width="1.8"/>`
         : `<path d="M${cx - 6} ${headCy + 8} q6 5 12 0" fill="none" stroke="#5e3420" stroke-width="2" stroke-linecap="round"/>`;
-  return `<svg viewBox="${portraitCrop ? '38 0 124 150' : '0 0 200 150'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>${sky.def}</defs>
+  return `<svg viewBox="${portraitCrop ? '34 6 132 144' : '0 14 200 108'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>${sky.def}${coat.def}</defs>
     <rect width="200" height="150" fill="url(#${sky.id})"/>
-    <circle cx="168" cy="26" r="13" fill="#f7ead0"/><circle cx="162" cy="22" r="11" fill="${f.deep}" opacity="0.55"/>
+    <circle cx="172" cy="30" r="13" fill="#f7ead0"/><circle cx="166" cy="26" r="11" fill="${f.deep}" opacity="0.55"/>
     ${roofs}
-    ${familyParticles(card.family, rng, 200, 120, 22)}
-    <ellipse cx="${cx}" cy="${ground + 1}" rx="${bw * 0.72}" ry="6" fill="#000" opacity="0.35"/>
-    <path d="M${cx - bw / 2} ${ground} L${cx - bw / 2 + 7} ${shoulder + 12} Q${cx} ${shoulder - 4} ${cx + bw / 2 - 7} ${shoulder + 12} L${cx + bw / 2} ${ground} Z" fill="${f.color}" stroke="${f.deep}" stroke-width="2.4"/>
-    <path d="M${cx - bw / 2 + 4} ${ground} L${cx} ${shoulder + 16} L${cx + bw / 2 - 4} ${ground} L${cx + 8} ${ground} L${cx} ${shoulder + 34} L${cx - 8} ${ground} Z" fill="${f.deep}" opacity="0.45"/>
-    <rect x="${cx - bw / 2 + 3}" y="${ground - 26}" width="${bw - 6}" height="7" fill="#3a2c14"/>
-    <rect x="${cx - 6}" y="${ground - 27}" width="12" height="9" fill="#ffc95e" stroke="#3a2c14"/>
-    <path d="M${cx - 15} ${shoulder + 8} q15 10 30 0 l-4 12 q-11 6 -22 0 Z" fill="${f.pale}"/>
+    ${familyParticles(card.family, rng, 200, 125, 26)}
+    <circle cx="${cx}" cy="${shoulder + 8}" r="54" fill="${f.pale}" opacity="0.3"/>
+    <circle cx="${cx}" cy="${shoulder + 8}" r="54" fill="none" stroke="${f.pale}" stroke-width="2.4" opacity="0.65"/>
+    ${familySilhouette(card.family, f, cx, shoulder, ground)}
+    <ellipse cx="${cx}" cy="${ground + 1}" rx="${bw * 0.78}" ry="6.5" fill="#000" opacity="0.4"/>
+    <path d="M${cx - bw / 2} ${ground} L${cx - bw / 2 + 8} ${shoulder + 13} Q${cx} ${shoulder - 5} ${cx + bw / 2 - 8} ${shoulder + 13} L${cx + bw / 2} ${ground} Z" fill="url(#${coat.id})" stroke="${f.deep}" stroke-width="2.6"/>
+    <path d="M${cx - bw / 2 + 5} ${ground} L${cx} ${shoulder + 17} L${cx + bw / 2 - 5} ${ground} L${cx + 9} ${ground} L${cx} ${shoulder + 36} L${cx - 9} ${ground} Z" fill="${f.deep}" opacity="0.45"/>
+    <path d="M${cx - bw / 2 + 9} ${shoulder + 20} L${cx + bw / 2 - 13} ${ground - 18}" stroke="#3a2c14" stroke-width="7" opacity="0.8"/>
+    <path d="M${cx - bw / 2 + 9} ${shoulder + 20} L${cx + bw / 2 - 13} ${ground - 18}" stroke="${f.pale}" stroke-width="2.2" opacity="0.85"/>
+    <rect x="${cx - bw / 2 + 3}" y="${ground - 25}" width="${bw - 6}" height="8" fill="#3a2c14"/>
+    <rect x="${cx - 7}" y="${ground - 26}" width="14" height="10" fill="#ffc95e" stroke="#3a2c14"/>
+    <circle cx="${cx - 17}" cy="${shoulder + 34}" r="10.5" fill="#f6ead2" stroke="${f.deep}" stroke-width="2.2"/>
+    <g transform="translate(${cx - 25} ${shoulder + 26}) scale(0.67)">${stampIcon(card.family, 24)}</g>
+    <path d="M${cx + 13} ${shoulder + 12} q22 4 30 20 q-16 3 -30 -6 Z" fill="${f.pale}"/>
+    <path d="M${cx - 17} ${shoulder + 7} q17 11 34 0 l-4 14 q-13 7 -26 0 Z" fill="${f.pale}" stroke="${f.deep}" stroke-width="1.6"/>
     <circle cx="${cx}" cy="${headCy}" r="${headR}" fill="${skin}"/>
-    <circle cx="${cx - 6}" cy="${headCy - 1}" r="2.1" fill="#1a1220"/><circle cx="${cx + 6}" cy="${headCy - 1}" r="2.1" fill="#1a1220"/>
-    <circle cx="${cx - 11}" cy="${headCy + 5}" r="3.4" fill="#e88a6a" opacity="0.55"/><circle cx="${cx + 11}" cy="${headCy + 5}" r="3.4" fill="#e88a6a" opacity="0.55"/>
+    <circle cx="${cx - 6.5}" cy="${headCy - 1}" r="2.4" fill="#1a1220"/><circle cx="${cx + 6.5}" cy="${headCy - 1}" r="2.4" fill="#1a1220"/>
+    <circle cx="${cx - 12}" cy="${headCy + 6}" r="3.8" fill="#e88a6a" opacity="0.55"/><circle cx="${cx + 12}" cy="${headCy + 6}" r="3.8" fill="#e88a6a" opacity="0.55"/>
     ${face}
-    ${hatSvg(hat, f.deep, cx, headCy - headR + 5, 1)}
-    ${accessorySvg(card.art % 8, f, cx + bw / 2 - 16, ground - 52, 0.92)}
+    ${hatSvg(hat, f.deep, cx, headCy - headR + 6, 1.12)}
+    ${accessorySvg(card.art % 8, f, cx + bw / 2 - 15, ground - 54, 1.02)}
   </svg>`;
 }
 export function rivalPortrait(rival, size = 96) {
@@ -175,37 +224,48 @@ function sceneMotif(rule, rng) {
     shelves: `<rect x="26" y="26" width="110" height="6" fill="#2a1c3d"/><rect x="26" y="50" width="110" height="6" fill="#2a1c3d"/><rect x="34" y="10" width="22" height="16" fill="#d8b078"/><rect x="62" y="14" width="18" height="12" fill="#b08a54"/><rect x="88" y="8" width="24" height="18" fill="#c9a05e"/><rect x="40" y="34" width="20" height="16" fill="#b08a54"/><rect x="74" y="36" width="26" height="14" fill="#d8b078"/><rect x="196" y="20" width="70" height="54" fill="#1c1430"/><path d="M206 74 V44 a25 18 0 0 1 50 0 V74" fill="${g}" opacity="0.35"/>`,
     arch: `<path d="M70 78 V38 a80 34 0 0 1 160 0 V78 h-26 V40 a54 24 0 0 0 -108 0 V78 Z" fill="#141c3d"/><circle cx="150" cy="26" r="9" fill="${g}"/><path d="M84 78 V44 M216 78 V44" stroke="${g}" stroke-width="3" opacity="0.7"/>`,
     gate: `<rect x="96" y="14" width="10" height="62" fill="#0d1626"/><rect x="194" y="14" width="10" height="62" fill="#0d1626"/><path d="M96 20 h108" stroke="#0d1626" stroke-width="8"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${116 + i * 14}" y="24" width="5" height="52" fill="${g}" opacity="0.75"/>`).join('')}`,
-    train: `<rect x="18" y="38" width="210" height="34" rx="8" fill="#0c1c2c"/><rect x="228" y="46" width="52" height="26" rx="6" fill="#0c1c2c"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${32 + i * 32}" y="46" width="20" height="14" rx="3" fill="${g}" opacity="0.9"/>`).join('')}<circle cx="52" cy="76" r="8" fill="#060c16"/><circle cx="104" cy="76" r="8" fill="#060c16"/><circle cx="196" cy="76" r="8" fill="#060c16"/><circle cx="256" cy="76" r="8" fill="#060c16"/><path d="M8 84 h284" stroke="#060c16" stroke-width="4"/>`,
-    carriage: `<rect x="36" y="30" width="228" height="42" rx="12" fill="#1a1430"/>${[0, 1, 2, 3].map(i => `<rect x="${54 + i * 54}" y="40" width="38" height="22" rx="8" fill="${g}" opacity="0.55"/>`).join('')}<circle cx="84" cy="78" r="8" fill="#0a0818"/><circle cx="216" cy="78" r="8" fill="#0a0818"/>`,
+    train: `<rect x="8" y="30" width="224" height="42" rx="9" fill="#16405a" stroke="${g}" stroke-width="2.4"/><rect x="232" y="40" width="60" height="32" rx="7" fill="#16405a" stroke="${g}" stroke-width="2.4"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${24 + i * 34}" y="39" width="23" height="17" rx="3" fill="#ffe9bb"/><circle cx="${35 + i * 34}" cy="47" r="4" fill="#7c4a12"/>`).join('')}<path d="M8 62 h284" stroke="${g}" stroke-width="4"/><circle cx="52" cy="77" r="8" fill="#060c16"/><circle cx="120" cy="77" r="8" fill="#060c16"/><circle cx="204" cy="77" r="8" fill="#060c16"/><circle cx="262" cy="77" r="8" fill="#060c16"/>`,
+    carriage: `<rect x="24" y="24" width="252" height="48" rx="14" fill="#3d2c6e" stroke="${g}" stroke-width="2.6"/>${[0, 1, 2, 3].map(i => `<rect x="${42 + i * 58}" y="33" width="42" height="27" rx="9" fill="#ffe9bb" opacity="0.95"/><circle cx="${63 + i * 58}" cy="45" r="6" fill="#4a3577"/>`).join('')}<path d="M24 64 h252" stroke="${g}" stroke-width="4"/><circle cx="84" cy="78" r="8" fill="#0a0818"/><circle cx="216" cy="78" r="8" fill="#0a0818"/>`,
     market: `<path d="M16 44 l34 -18 l34 18 Z M116 44 l34 -18 l34 18 Z M216 44 l34 -18 l34 18 Z" fill="#5e2a10"/><path d="M16 44 h68 M116 44 h68 M216 44 h68" stroke="${g}" stroke-width="4"/><rect x="26" y="48" width="48" height="26" fill="#2a1608"/><rect x="126" y="48" width="48" height="26" fill="#2a1608"/><rect x="226" y="48" width="48" height="26" fill="#2a1608"/><circle cx="40" cy="58" r="6" fill="#e4572e"/><circle cx="56" cy="58" r="6" fill="#ffc95e"/><circle cx="140" cy="58" r="6" fill="#4d9e57"/><circle cx="240" cy="58" r="6" fill="#ff8fc0"/>`,
     signal: `<rect x="142" y="10" width="8" height="66" fill="#0a1420"/><rect x="128" y="8" width="36" height="44" rx="8" fill="#0a1420"/><circle cx="146" cy="20" r="7" fill="#e4572e"/><circle cx="146" cy="36" r="7" fill="${g}"/><circle cx="146" cy="36" r="13" fill="${g}" opacity="0.3"/><path d="M30 76 h90 M180 76 h90" stroke="#0a1420" stroke-width="5"/>`,
-    lamps: `${[50, 150, 250].map(x => `<path d="M${x} 0 v18" stroke="#14102a" stroke-width="3"/><circle cx="${x}" cy="30" r="17" fill="${g}" opacity="0.28"/><rect x="${x - 8}" y="20" width="16" height="20" rx="6" fill="${g}"/><circle cx="${x}" cy="30" r="4.6" fill="#fff3c8"/>`).join('')}<path d="M0 78 h300" stroke="#14102a" stroke-width="6"/>`,
+    lamps: `${[48, 150, 252].map(x => `<path d="M${x} 0 v14" stroke="#14102a" stroke-width="4"/><circle cx="${x}" cy="38" r="27" fill="${g}" opacity="0.34"/><rect x="${x - 13}" y="20" width="26" height="36" rx="10" fill="${g}" stroke="#3a2c14" stroke-width="2.4"/><circle cx="${x}" cy="38" r="8" fill="#fff3c8"/><path d="M${x - 16} 20 h32 l-6 -9 h-20 Z" fill="#3a2c14"/>`).join('')}<path d="M0 80 h300" stroke="#14102a" stroke-width="7"/>`,
     stalls: `<path d="M30 48 l30 -20 l30 20 Z M120 48 l30 -20 l30 20 Z M210 48 l30 -20 l30 20 Z" fill="#123a3a"/><rect x="40" y="52" width="40" height="22" fill="#0d2626"/><rect x="130" y="52" width="40" height="22" fill="#0d2626"/><rect x="220" y="52" width="40" height="22" fill="#0d2626"/><circle cx="60" cy="40" r="7" fill="${g}"/><circle cx="150" cy="40" r="7" fill="#ff8fc0"/><circle cx="240" cy="40" r="7" fill="#ffc95e"/>`,
     clock: `<rect x="128" y="6" width="44" height="70" fill="#101c38"/><path d="M122 10 l28 -10 l28 10 Z" fill="#0a1226"/><circle cx="150" cy="32" r="16" fill="#f4e8c8"/><path d="M150 32 V20 M150 32 l8 5" stroke="#141b3d" stroke-width="3" stroke-linecap="round"/><rect x="142" y="56" width="16" height="20" fill="${g}" opacity="0.8"/>`,
     crane: `<path d="M60 78 V14 h170 M60 30 l60 -16 M230 14 v26" stroke="#141008" stroke-width="7" fill="none"/><rect x="206" y="40" width="48" height="30" fill="#8a6a34" stroke="#4a3410" stroke-width="2"/><path d="M206 55 h48 M230 40 v30" stroke="#4a3410" stroke-width="2"/><rect x="24" y="54" width="52" height="22" fill="#6b5226"/>`,
     feathers: `${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${34 + i * 38} ${58 - (i % 3) * 14} q16 -18 30 -16 q-4 16 -22 22 q-8 2 -8 -6 Z" fill="${g}" opacity="${0.45 + (i % 3) * 0.2}"/>`).join('')}`,
-    mirror: `<ellipse cx="150" cy="42" rx="42" ry="34" fill="${g}" opacity="0.3"/><ellipse cx="150" cy="42" rx="42" ry="34" fill="none" stroke="${g}" stroke-width="4"/><path d="M128 24 l34 34 M142 18 l30 30" stroke="#fff" stroke-width="4" opacity="0.55"/><rect x="144" y="76" width="12" height="10" fill="#241430"/>`,
+    mirror: `<ellipse cx="150" cy="40" rx="56" ry="38" fill="${g}" opacity="0.5"/><ellipse cx="150" cy="40" rx="56" ry="38" fill="none" stroke="#f4e8c8" stroke-width="5"/><ellipse cx="150" cy="40" rx="44" ry="29" fill="#2a1c4e" opacity="0.72"/><path d="M122 20 l42 40 M140 14 l38 36" stroke="#fff" stroke-width="6" opacity="0.75" stroke-linecap="round"/><circle cx="150" cy="40" r="9" fill="#f7ead0"/><rect x="142" y="76" width="16" height="12" fill="#241430"/>`,
   };
   return motifs[rule.scene] || motifs.arch;
 }
 export function platformScene(rule, platformIndex) {
   const rng = makeRng(5000 + platformIndex * 331 + rule.id.length * 17);
-  const sky = gradient(rule.sky);
+  const sky = gradient([rule.sky[1], rule.sky[0]]);
   let far = '';
   for (let i = 0; i < 7; i++) {
-    const x = i * 46 - 8, h = 30 + rng() * 30;
-    far += `<rect x="${x}" y="${84 - h}" width="40" height="${h}" fill="#0a0e24" opacity="0.55"/>`;
+    const x = i * 46 - 8, h = 26 + rng() * 26;
+    far += `<rect x="${x}" y="${84 - h}" width="40" height="${h}" fill="#0a0e24" opacity="0.4"/>`;
   }
+  // Weather belongs to the place: embers, rain, brass rings or petals.
+  const weather = {
+    hearth: 'ember', market: 'ember', rain: 'rain', gate: 'rain',
+    signal: 'rain', gears: 'brass', crane: 'brass', glass: 'bloom',
+    feathers: 'bloom', stalls: 'bloom',
+  }[rule.scene];
   return `<svg viewBox="0 0 300 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>${sky.def}</defs>
     <rect width="300" height="92" fill="url(#${sky.id})"/>
-    <circle cx="${248 + platformIndex * 6}" cy="17" r="10" fill="#f7ead0" opacity="0.92"/>
+    <ellipse cx="150" cy="44" rx="158" ry="50" fill="${rule.glow}" opacity="0.22"/>
+    <path d="M34 92 V40 a116 44 0 0 1 232 0 V92" fill="none"
+      stroke="${rule.glow}" stroke-width="3" opacity="0.4"/>
+    <circle cx="${252 + platformIndex * 5}" cy="16" r="10" fill="#f7ead0" opacity="0.95"/>
     ${far}
-    ${sceneMotif(rule, rng)}
+    <g transform="translate(-12 -13) scale(1.08)">${sceneMotif(rule, rng)}</g>
+    ${weather ? familyParticles(weather, rng, 300, 78, 20) : ''}
     <rect y="80" width="300" height="12" fill="#17102a"/>
-    ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${i * 40 + 4}" y="83" width="30" height="3" fill="#3a2c50"/>`).join('')}
-    <circle cx="22" cy="24" r="12" fill="${rule.glow}" opacity="0.22"/>
-    <rect x="17" y="15" width="10" height="14" rx="4" fill="${rule.glow}"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${i * 40 + 4}" y="83" width="30" height="3" fill="${rule.glow}" opacity="0.55"/>`).join('')}
+    <circle cx="22" cy="22" r="14" fill="${rule.glow}" opacity="0.35"/>
+    <rect x="16" y="12" width="12" height="17" rx="5" fill="${rule.glow}" stroke="#14102a" stroke-width="1.6"/>
+    <circle cx="22" cy="20.5" r="3.6" fill="#fff3c8"/>
   </svg>`;
 }
 export function cardBackArt() {

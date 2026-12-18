@@ -96,7 +96,7 @@ function platformColumn(app, p) {
   const targetable = (app.uiPhase === 'commit' && app.selectedUid) ||
     (app.uiPhase === 'transfer' && app.transferSel);
   return `<section class="platform ${winner === 0 ? 'winning' : winner === 1 ? 'losing' : ''} ${targetable ? 'targetable' : ''}"
-      data-action="platform" data-platform="${p}">
+      style="--glow:${rule.glow}" data-action="platform" data-platform="${p}">
     <div class="platform-scene">${platformScene(rule, p)}
       <div class="platform-title"><span class="platform-num">${p + 1}</span> ${esc(rule.name)}</div>
     </div>
@@ -279,7 +279,7 @@ function marginsHtml(state, result) {
   return `<div class="margins">${result.totals.map((t, p) => {
     const rule = PLATFORM_BY_ID[state.platforms[p]];
     const winner = t[0] > t[1] ? 0 : t[1] > t[0] ? 1 : -1;
-    return `<div class="margin-card ${winner === 0 ? 'won' : winner === 1 ? 'lost' : ''}">
+    return `<div class="margin-card ${winner === 0 ? 'won' : winner === 1 ? 'lost' : ''}" style="--glow:${rule.glow}">
       <div class="margin-scene">${platformScene(rule, p)}</div>
       <div class="margin-name">${p + 1}. ${esc(rule.name)}</div>
       <div class="margin-score">${t[0]} — ${t[1]}</div>
